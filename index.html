@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>ЭлектроОптима — Заказ-наряд</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#F2F2F7;
+    --card:#FFFFFF;
+    --label:#1C1C1E;
+    --secondary:#8E8E93;
+    --tertiary:#C7C7CC;
+    --separator:#E5E5EA;
+    --accent:#2EA9E8;
+    --accent-tint:#EAF7FE;
+    --ink:#2E3A47;
+    --danger:#FF3B30;
+    --radius:14px;
+    --sf: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;}
+  html,body{height:100%;}
+  body{
+    font-family:var(--sf);
+    background:#0b0b0d;
+    color:var(--label);
+    display:flex;
+    justify-content:center;
+    min-height:100vh;
+    min-height:100dvh;
+  }
+  #app{
+    width:100%;
+    max-width:480px;
+    min-height:100vh;
+    min-height:100dvh;
+    height:100vh;
+    height:100dvh;
+    background:var(--bg);
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    overflow:hidden;
+  }
+
+  /* ---------- Top bar (blurred, iOS nav) ---------- */
+  .navbar{
+    position:sticky; top:0; z-index:20;
+    padding-top:env(safe-area-inset-top,0px);
+    background:rgba(242,242,247,0.78);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    flex-shrink:0;
+  }
+  .navbar-inner{
+    height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    padding:0 12px;
+  }
+  .nav-title{
+    font-size:15px;
+    font-weight:600;
+    letter-spacing:-0.01em;
+    color:var(--label);
+    opacity:0;
+    transform:translateY(4px);
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .nav-title.show{opacity:1;transform:translateY(0);}
+  .nav-back{
+    position:absolute; left:4px; top:0; bottom:0;
+    display:flex; align-items:center; gap:2px;
+    padding:0 8px;
+    color:var(--accent);
+    font-size:16.5px;
+    font-weight:400;
+    background:none; border:none; font-family:var(--sf);
+  }
+  .nav-back:active{opacity:0.4;}
+  .nav-back svg{width:11px;height:18px;}
+  .nav-profile{
+    position:absolute; right:6px; top:0; bottom:0; margin:auto 0;
+    width:30px;height:30px;border-radius:50%;
+    background:rgba(46,169,232,0.12);
+    border:none;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .nav-profile:active{opacity:0.5;}
+  .nav-profile svg{width:18px;height:18px;}
+  #pendingBadge{
+    position:absolute; top:-3px; right:-3px;
+    min-width:16px; height:16px; padding:0 3px;
+    border-radius:8px; background:#FF9500; color:#fff;
+    font-size:9.5px; font-weight:700; line-height:16px; text-align:center;
+    align-items:center; justify-content:center;
+    border:1.5px solid var(--bg);
+  }
+  .progress-track{height:2.5px;background:var(--separator);position:relative;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--accent);transition:width .35s cubic-bezier(.4,0,.2,1);}
+
+  /* ---------- Scroll content ---------- */
+  main{flex:1;overflow-y:auto;padding:0 16px 20px;-webkit-overflow-scrolling:touch;}
+  .brand-row{
+    display:flex; align-items:center; gap:9px;
+    padding:16px 4px 2px;
+    color:var(--ink);
+    font-size:16px;
+    font-weight:650;
+    letter-spacing:0.005em;
+  }
+  .logo-mark{
+    width:26px;height:26px;border-radius:50%;
+    border:3.4px solid var(--accent);
+    border-left-color:var(--ink); border-bottom-color:var(--ink);
+    flex-shrink:0;
+  }
+  .large-title{
+    font-size:32px;
+    font-weight:700;
+    letter-spacing:-0.02em;
+    color:var(--label);
+    padding:6px 4px 4px;
+  }
+  .large-sub{
+    font-size:14px;
+    color:var(--secondary);
+    padding:2px 4px 18px;
+    line-height:1.4;
+  }
+
+  .step-wrap{animation:iosIn .32s cubic-bezier(.22,1,.36,1);}
+  @media (prefers-reduced-motion:reduce){ .step-wrap{animation:none;} }
+  @keyframes iosIn{
+    from{opacity:0; transform:translateY(10px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  /* ---------- Grouped card / list (Settings-style) ---------- */
+  .group-label{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.02em;
+    color:var(--secondary);
+    padding:0 16px 6px;
+    margin-top:22px;
+  }
+  .group-label:first-child{margin-top:0;}
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    overflow:hidden;
+    box-shadow:0 1px 1px rgba(0,0,0,0.02);
+  }
+  .row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:13px 16px;
+    min-height:46px;
+    position:relative;
+    background:var(--card);
+  }
+  .row + .row{border-top:0.5px solid var(--separator);}
+  .row.tappable{cursor:pointer;transition:background .1s;}
+  .row.tappable:active{background:#F0F0F2;}
+  .row-label{font-size:17px;color:var(--label);}
+  .row-check{
+    width:22px;height:22px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .row-check svg{width:22px;height:22px;display:none;}
+  .row.selected .row-check svg{display:block;}
+  .row.selected .row-label{color:var(--accent);font-weight:590;}
+
+  .field-card{padding:10px 16px 12px;}
+  .field-cap{font-size:13px;color:var(--secondary);margin-bottom:2px;}
+  input[type=text], textarea{
+    width:100%;
+    border:none;
+    outline:none;
+    background:transparent;
+    font-size:17px;
+    color:var(--label);
+    font-family:var(--sf);
+    padding:2px 0;
+  }
+  textarea{resize:none;min-height:66px;line-height:1.35;}
+  input::placeholder, textarea::placeholder{color:var(--tertiary);}
+  .hint{font-size:12.5px;color:var(--secondary);padding:8px 4px 0;line-height:1.4;}
+  .select{
+    width:100%;border:none;outline:none;background:transparent;
+    font-size:17px;color:var(--label);font-family:var(--sf);
+    padding:2px 26px 2px 0;
+    -webkit-appearance:none;appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238E8E93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 2px center;background-size:12px 8px;
+  }
+  .select.empty{color:var(--tertiary);}
+  .select option{color:#1C1C1E;}
+  .fio-msg{display:none;margin-top:8px;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4;}
+  .fio-msg.show{display:block;}
+  .fio-msg.err{background:#FFEBEA;color:#C9302C;}
+  .fio-msg.sug{background:var(--accent-tint);color:var(--ink);}
+  .fio-msg .fix{
+    margin-top:8px;border:none;border-radius:10px;padding:8px 14px;
+    background:var(--accent);color:#fff;font-weight:600;font-size:14px;font-family:var(--sf);
+  }
+  .fio-msg .fix:active{opacity:0.7;}
+
+  .review-row .k{font-size:15px;color:var(--secondary);}
+  .review-row .v{font-size:15px;color:var(--label);font-weight:590;text-align:right;max-width:60%;}
+
+  .center-msg{display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 16px 12px;gap:14px;}
+  .check-badge{
+    width:64px;height:64px;border-radius:50%;
+    background:var(--accent);
+    display:flex;align-items:center;justify-content:center;
+    animation:pop .4s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes pop{0%{transform:scale(0.6);opacity:0;}100%{transform:scale(1);opacity:1;}}
+  .check-badge svg{width:30px;height:30px;}
+  .center-msg h2{font-size:22px;font-weight:700;letter-spacing:-0.01em;color:var(--label);}
+  .center-msg p{font-size:14.5px;color:var(--secondary);line-height:1.5;max-width:280px;}
+
+  /* ---------- Bottom bar ---------- */
+  footer{
+    padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 14px);
+    background:rgba(242,242,247,0.78);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-top:0.5px solid var(--separator);
+    flex-shrink:0;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .btn{
+    width:100%;
+    border:none;
+    border-radius:14px;
+    padding:15px;
+    font-weight:600;
+    font-size:17px;
+    font-family:var(--sf);
+    letter-spacing:-0.01em;
+    transition:transform .1s, opacity .1s;
+  }
+  .btn:active{transform:scale(0.98);opacity:0.85;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:disabled{background:var(--tertiary);}
+  .btn-secondary{background:rgba(120,120,128,0.12);color:var(--accent);}
+  .btn-plain{background:none;color:var(--secondary);padding:6px;font-size:13.5px;font-weight:500;}
+
+  .error-banner{
+    background:#FFEBEA;color:var(--danger);font-size:13px;
+    border-radius:10px;padding:10px 12px;margin-top:14px;display:none;
+    text-align:center;
+  }
+  .error-banner.show{display:block;}
+
+  .spinner{
+    width:16px;height:16px;border-radius:50%;
+    border:2px solid rgba(255,255,255,0.45);border-top-color:#fff;
+    animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;margin-right:7px;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loader{
+    width:28px;height:28px;border-radius:50%;
+    border:3px solid var(--separator);border-top-color:var(--accent);
+    animation:spin .8s linear infinite;
+  }
+
+  /* ---------- Экран аварии (вместо пустой страницы) ---------- */
+  .crash{padding:34px 4px;}
+  .crash h2{font-size:22px;font-weight:700;margin-bottom:10px;}
+  .crash p{font-size:14.5px;color:var(--secondary);line-height:1.5;margin-bottom:16px;}
+  .crash pre{
+    background:#fff;border-radius:12px;padding:12px 14px;font-size:11.5px;
+    color:#8A3A32;white-space:pre-wrap;word-break:break-word;overflow-x:auto;
+    border:1px solid var(--separator);margin-bottom:18px;max-height:180px;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="navbar">
+    <div class="navbar-inner">
+      <button class="nav-back" id="navBack" style="display:none;">
+        <svg viewBox="0 0 11 18" fill="none"><path d="M10 1L2 9L10 17" stroke="#2EA9E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Назад
+      </button>
+      <div class="nav-title" id="navTitle">Заказ-наряд</div>
+      <button class="nav-profile" id="navProfile" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.4" stroke="#2EA9E8" stroke-width="1.8"/><path d="M4.8 19c1.2-3.4 4-5.2 7.2-5.2s6 1.8 7.2 5.2" stroke="#2EA9E8" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span id="pendingBadge" style="display:none;"></span>
+      </button>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <main id="mainArea"></main>
+
+  <footer id="footerArea"></footer>
+</div>
+
+<script>
+/* ===================== НАСТРОЙКИ ===================== */
+const CONFIG = {
+  API_URL: "ВСТАВЬТЕ_СЮДА_URL_ПОСЛЕ_ДЕПЛОЯ_APPS_SCRIPT",
+};
+
+/* ===================== ПЕРЕЧЕНЬ ЗАКАЗОВ ===================== */
+// Заказы и оборудование приходят из листа «Перечень заказов» (Apps Script, ?action=orders).
+// «Производственный простой» в таблице нет — эту опцию добавляет само приложение.
+const IDLE_LABEL = "Производственный простой";
+const ORDERS_CACHE_KEY = "eo_orders_cache_v1";
+
+const ordersState = { list: null, loading: false, error: null, fromCache: false };
+
+function readOrdersCache(){
+  try {
+    const c = JSON.parse(localStorage.getItem(ORDERS_CACHE_KEY) || "null");
+    return (c && Array.isArray(c.orders)) ? c.orders : null;
+  } catch(e){ return null; }
+}
+function writeOrdersCache(orders){
+  try { localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify({ orders, savedAt: Date.now() })); } catch(e){}
+}
+// оставляем только корректные записи — битый ответ не должен ронять экран
+function cleanOrders(raw){
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(o => o && typeof o.label === "string" && Array.isArray(o.equipment))
+    .map(o => ({
+      number: String(o.number || ""),
+      label: o.label.trim(),
+      equipment: o.equipment.filter(x => typeof x === "string" && x.trim()).map(x => x.trim()),
+    }))
+    .filter(o => o.label && o.equipment.length);
+}
+
+async function loadOrders(){
+  if (ordersState.loading) return;
+  ordersState.loading = true;
+  ordersState.error = null;
+  if (step === "order") render();
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000); // первый запрос к Apps Script бывает долгим
+    const res = await fetch(CONFIG.API_URL + "?action=orders", { signal: controller.signal });
+    clearTimeout(timer);
+    const json = await res.json();
+    if (!json || !json.ok) throw new Error((json && json.error) || "ответ без данных");
+    ordersState.list = cleanOrders(json.orders);
+    ordersState.fromCache = false;
+    writeOrdersCache(ordersState.list);
+  } catch(e) {
+    const cached = readOrdersCache();
+    if (cached) { ordersState.list = cleanOrders(cached); ordersState.fromCache = true; }
+    ordersState.error = (e && e.name === "AbortError") ? "сервер долго не отвечает" : String((e && e.message) || e);
+  } finally {
+    ordersState.loading = false;
+    if (step === "order" || step === "equipment") render();
+  }
+}
+
+// В столбец «Заказ» пишем то же, что раньше вводили вручную: «Заказ 6692.1 ЦРП-2» → «6692.1 ЦРП-2»
+function orderValueFromLabel(label){ return label.replace(/^\s*заказ\s+/i, "").trim(); }
+function findOrder(label){ return (ordersState.list || []).find(o => o.label === label) || null; }
+
+/* ===================== ПРОФИЛЬ (localStorage) ===================== */
+const PROFILE_KEY = "eo_profile_v1";
+
+function loadProfile(){
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return null;                       // первый запуск — это норма, не ошибка
+    const p = JSON.parse(raw);
+    // профиль считаем валидным только если это объект с непустым ФИО
+    if (!p || typeof p !== "object") return null;
+    const fio = typeof p.fio === "string" ? p.fio.trim() : "";
+    if (!fio) return null;
+    return { fio, position: typeof p.position === "string" ? p.position : "" };
+  } catch(e){
+    // повреждённый JSON не должен блокировать приложение — просто просим зарегистрироваться заново
+    try { localStorage.removeItem(PROFILE_KEY); } catch(_){}
+    return null;
+  }
+}
+function saveProfile(p){
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch(e){}
+}
+/* ===================== ФИО: разбор, проверка, сокращение ===================== */
+// Допустимы ровно две формы: «Иванов Иван Иванович» и «Иванов И.И.».
+// Всё, что можно однозначно привести к одной из них, — предлагаем исправить одной кнопкой.
+const POSITIONS = [
+  "Слесарь-электромонтажник 3 разряда",
+  "Слесарь-электромонтажник 4 разряда",
+  "Слесарь-электромонтажник 5 разряда",
+  "Слесарь-электромонтажник 6 разряда",
+  "Бригадир",
+  "Мастер",
+];
+
+const FIO_EXAMPLE = "Иванов Иван Иванович или Иванов И.И.";
+// латиница, внешне неотличимая от кириллицы (частая беда при переключении раскладки на телефоне)
+const LAT2CYR = {A:"А",a:"а",B:"В",C:"С",c:"с",E:"Е",e:"е",H:"Н",K:"К",k:"к",M:"М",O:"О",o:"о",P:"Р",p:"р",T:"Т",X:"Х",x:"х",y:"у"};
+const PATRONYMIC_SUFFIX = ["оглы","кызы","улы","уулу"];
+
+function capWord(w){
+  return w.toLowerCase().split("-").map(p => p ? p[0].toUpperCase() + p.slice(1) : p).join("-");
+}
+
+function parseFio(raw){
+  const typed = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
+  if (!typed) return { ok:false, error:"Введите ФИО: " + FIO_EXAMPLE };
+
+  // исправляем «похожую латиницу» только внутри русских слов
+  const s = typed.split(" ").map(w =>
+    (/[А-ЯЁа-яё]/.test(w) && /[A-Za-z]/.test(w)) ? w.replace(/[A-Za-z]/g, ch => LAT2CYR[ch] || ch) : w
+  ).join(" ");
+
+  if (/[0-9]/.test(s)) return { ok:false, error:"В ФИО не должно быть цифр. Пример: " + FIO_EXAMPLE };
+  if (/[A-Za-z]/.test(s)) return { ok:false, error:"Пишите русскими буквами. Пример: " + FIO_EXAMPLE };
+  if (/[^А-ЯЁа-яё .\-]/.test(s)) return { ok:false, error:"Уберите лишние символы — допустимы только буквы, точки и дефис. Пример: " + FIO_EXAMPLE };
+
+  // разбиваем на «слова» (Фамилия, Иван) и «инициалы» (И., И)
+  const rawTokens = s.match(/[А-ЯЁа-яё]+(?:-[А-ЯЁа-яё]+)*\.?/g) || [];
+  if (rawTokens.join("") !== s.replace(/\s/g, "")) {
+    return { ok:false, error:"Не удалось разобрать ФИО. Пример: " + FIO_EXAMPLE };
+  }
+  const tokens = [];
+  for (const t of rawTokens) {
+    const letters = t.replace(/\./g, "");
+    if (letters.length === 1) tokens.push({ k:"I", v:letters });                       // «И» или «И.»
+    else if (/^[А-ЯЁ]{2}$/.test(letters) && !t.endsWith(".")) {                       // «ИИ» — два инициала слитно
+      tokens.push({ k:"I", v:letters[0] }, { k:"I", v:letters[1] });
+    }
+    else tokens.push({ k:"F", v:letters });                                             // полноценное слово
+  }
+  const kinds = tokens.map(t => t.k).join("");
+  const shortOf = (surname, a, b) => capWord(surname) + " " + a.toUpperCase() + "." + b.toUpperCase() + ".";
+  const result = (canonical, short) =>
+    canonical === typed ? { ok:true, value:canonical, short }
+                        : { ok:false, suggestion:canonical, error:"Проверьте написание." };
+
+  // Иванов И.И.
+  if (kinds === "FII") {
+    const c = shortOf(tokens[0].v, tokens[1].v, tokens[2].v);
+    return result(c, c);
+  }
+  // Иванов Иван Иванович (+ «оглы/кызы» как часть отчества)
+  const isFullForm = kinds === "FFF" ||
+    (kinds === "FFFF" && PATRONYMIC_SUFFIX.includes(tokens[3].v.toLowerCase()));
+  if (isFullForm) {
+    const c = tokens.map((t, i) => i === 3 ? t.v.toLowerCase() : capWord(t.v)).join(" ");
+    return result(c, shortOf(tokens[0].v, tokens[1].v[0], tokens[2].v[0]));
+  }
+  // однозначно понятные, но неверные формы → предлагаем «Фамилия И.О.»
+  if (kinds === "IIF") return result(shortOf(tokens[2].v, tokens[0].v, tokens[1].v), null);   // И.И. Иванов
+  if (kinds === "FFI" || kinds === "FIF") {                                                    // Иванов Иван И.
+    return result(shortOf(tokens[0].v, tokens[1].v[0], tokens[2].v[0]), null);
+  }
+
+  // неоднозначно — объясняем, что не так
+  if (kinds === "F")  return { ok:false, error:"Не хватает имени и отчества. Запишите так: " + capWord(tokens[0].v) + " Иван Иванович — или так: " + capWord(tokens[0].v) + " И.И." };
+  if (kinds === "FF") return { ok:false, error:"Не хватает отчества. Запишите полностью (" + capWord(tokens[0].v) + " " + capWord(tokens[1].v) + " Иванович) или инициалами (" + capWord(tokens[0].v) + " " + tokens[1].v[0].toUpperCase() + ".И.)." };
+  if (kinds === "FI") return { ok:false, error:"Нужны оба инициала — имени и отчества, например: " + capWord(tokens[0].v) + " " + tokens[1].v.toUpperCase() + ".И." };
+  if (tokens.length > 4) return { ok:false, error:"Слишком много слов. Пример: " + FIO_EXAMPLE };
+  return { ok:false, error:"Не удалось разобрать ФИО. Пример: " + FIO_EXAMPLE };
+}
+
+// Сокращённая форма для таблицы. Работает и для старых профилей, записанных до этой версии.
+function abbreviateFio(full){
+  let r = parseFio(full);
+  if (!r.ok && r.suggestion) r = parseFio(r.suggestion);
+  if (r.ok) return r.short;
+  return String(full || "").trim();
+}
+
+let profile = loadProfile();
+let previousStep = "date";
+let lastWasQueued = false;
+function makeRequestId(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "id-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+}
+
+/* ===================== СОСТОЯНИЕ ===================== */
+// Профиль годится, только если ФИО в правильной форме и должность из списка.
+// Профили старой версии (должность вводилась вручную) попадут на экран регистрации с подставленными данными.
+function isProfileComplete(p){
+  return !!(p && parseFio(p.fio).ok && POSITIONS.includes(p.position));
+}
+let step = isProfileComplete(profile) ? "date" : "register";
+function emptyData(){
+  return { date: todayStr(), orderLabel:"", order:"", isIdle:false, equipment:"", operation:"", time:"", requestId:null };
+}
+let data = emptyData();
+let opsCount = 0;
+
+function todayStr(){
+  const d = new Date();
+  const pad = n => String(n).padStart(2,"0");
+  return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
+}
+
+const mainArea = document.getElementById("mainArea");
+const footerArea = document.getElementById("footerArea");
+const navTitle = document.getElementById("navTitle");
+const navBack = document.getElementById("navBack");
+const navProfile = document.getElementById("navProfile");
+const progressFill = document.getElementById("progressFill");
+
+navProfile.onclick = () => { previousStep = step; goTo("profile"); };
+
+// При «Производственном простое» шаги «Оборудование» и «Операция» пропускаются.
+function progressSteps(){
+  return data.isIdle ? ["date","order","time"] : ["date","order","equipment","operation","time"];
+}
+function backTarget(s){
+  const map = { order:"date", equipment:"order", operation:"equipment",
+    time: data.isIdle ? "order" : "operation", confirm:"time" };
+  return map[s];
+}
+
+function progressIndex(){
+  const steps = progressSteps();
+  if (step === "confirm") return steps.length - 1;
+  return steps.indexOf(step);
+}
+
+function setNav(title){
+  if (step === "register"){
+    navTitle.classList.remove("show"); navBack.style.display = "none";
+    navProfile.style.display = "none"; progressFill.style.width = "0%";
+    return;
+  }
+  if (step === "done"){
+    navTitle.classList.remove("show"); navBack.style.display = "none";
+    navProfile.style.display = "flex"; progressFill.style.width = "0%";
+    return;
+  }
+  if (step === "profile"){
+    navTitle.textContent = "Профиль"; navTitle.classList.add("show");
+    navBack.style.display = "flex";
+    navBack.onclick = () => goTo(previousStep || "done");
+    navProfile.style.display = "none";
+    progressFill.style.width = "0%";
+    return;
+  }
+  navTitle.textContent = title;
+  navTitle.classList.add("show");
+  const target = backTarget(step);
+  navBack.style.display = target ? "flex" : "none";
+  navBack.onclick = () => target && goTo(target);
+  navProfile.style.display = "flex";
+  const idx = progressIndex();
+  progressFill.style.width = ((idx+1)/progressSteps().length*100) + "%";
+}
+
+function goTo(next){ step = next; render(); mainArea.scrollTop = 0; }
+
+/* ===================== РЕНДЕР ===================== */
+function render(){
+  mainArea.innerHTML = "";
+  footerArea.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "step-wrap";
+  mainArea.appendChild(wrap);
+
+  if (step === "register") return renderRegister(wrap);
+  if (step === "profile") return renderProfile(wrap);
+  if (step === "date") return renderDate(wrap);
+  if (step === "order") return renderOrder(wrap);
+  if (step === "equipment") return renderEquipment(wrap);
+  if (step === "operation") return renderOperation(wrap);
+  if (step === "time") return renderTime(wrap);
+  if (step === "confirm") return renderConfirm(wrap);
+  if (step === "done") return renderDone(wrap);
+}
+
+function brandRow(wrap){
+  const b = document.createElement("div");
+  b.className = "brand-row";
+  b.innerHTML = '<span class="logo-mark"></span><span>ЭлектроОптима</span>';
+  wrap.appendChild(b);
+}
+
+function largeTitle(wrap, title, sub){
+  const h = document.createElement("div");
+  h.className = "large-title";
+  h.textContent = title;
+  wrap.appendChild(h);
+  if (sub){
+    const s = document.createElement("div");
+    s.className = "large-sub";
+    s.textContent = sub;
+    wrap.appendChild(s);
+  }
+}
+
+function fieldCard(wrap, caption, inputEl){
+  const card = document.createElement("div");
+  card.className = "card field-card";
+  const cap = document.createElement("div");
+  cap.className = "field-cap";
+  cap.textContent = caption;
+  card.appendChild(cap);
+  card.appendChild(inputEl);
+  wrap.appendChild(card);
+  return inputEl;
+}
+
+function checkSvg(){
+  return '<svg viewBox="0 0 24 24" fill="none"><path d="M6 12.5L10 16.5L18 8" stroke="#2EA9E8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+function primaryBtn(label, onClick, disabled){
+  const btn = document.createElement("button");
+  btn.className = "btn btn-primary";
+  btn.textContent = label;
+  btn.disabled = !!disabled;
+  btn.onclick = onClick;
+  footerArea.appendChild(btn);
+  return btn;
+}
+function secondaryBtn(label, onClick){
+  const btn = document.createElement("button");
+  btn.className = "btn btn-secondary";
+  btn.textContent = label;
+  btn.onclick = onClick;
+  footerArea.appendChild(btn);
+  return btn;
+}
+
+/* ---- Общая форма ФИО + должность (регистрация и профиль) ---- */
+function renderPersonForm(wrap, initial){
+  const fioInput = document.createElement("input");
+  fioInput.type = "text";
+  fioInput.placeholder = "Иванов Иван Иванович";
+  fioInput.value = initial.fio || "";
+  fioInput.setAttribute("autocapitalize", "words");
+  fioInput.setAttribute("autocomplete", "name");
+  fioInput.setAttribute("autocorrect", "off");
+  fioInput.setAttribute("spellcheck", "false");
+  fieldCard(wrap, "ФИО", fioInput);
+
+  const fioMsg = document.createElement("div");
+  fioMsg.className = "fio-msg";
+  wrap.appendChild(fioMsg);
+
+  const preview = document.createElement("div");
+  preview.className = "hint";
+  wrap.appendChild(preview);
+
+  function updatePreview(){
+    const r = parseFio(fioInput.value);
+    preview.textContent = r.ok
+      ? `В таблицу будет записано: ${r.short}`
+      : "Два варианта записи: Иванов Иван Иванович или Иванов И.И.";
+  }
+  function hideFioMsg(){ fioMsg.className = "fio-msg"; fioMsg.innerHTML = ""; }
+  fioInput.addEventListener("input", () => { hideFioMsg(); updatePreview(); });
+  updatePreview();
+
+  // --- Должность: раскрывающийся список ---
+  const posSelect = document.createElement("select");
+  posSelect.className = "select";
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Выберите должность";
+  placeholder.disabled = true;
+  posSelect.appendChild(placeholder);
+  POSITIONS.forEach(pos => {
+    const opt = document.createElement("option");
+    opt.value = pos;
+    opt.textContent = pos;
+    posSelect.appendChild(opt);
+  });
+  posSelect.value = POSITIONS.includes(initial.position) ? initial.position : "";
+  const markEmpty = () => posSelect.classList[posSelect.value ? "remove" : "add"]("empty");
+  markEmpty();
+  posSelect.addEventListener("change", () => { markEmpty(); posMsg.className = "fio-msg"; });
+  fieldCard(wrap, "Должность", posSelect);
+  wrap.children[wrap.children.length - 1].style.marginTop = "14px";
+
+  const posMsg = document.createElement("div");
+  posMsg.className = "fio-msg";
+  wrap.appendChild(posMsg);
+
+  function validate(){
+    const r = parseFio(fioInput.value);
+    if (!r.ok) {
+      fioMsg.innerHTML = "";
+      if (r.suggestion) {
+        fioMsg.className = "fio-msg show sug";
+        const t = document.createElement("div");
+        t.textContent = `Проверьте написание. Правильно так: «${r.suggestion}»`;
+        const fix = document.createElement("button");
+        fix.className = "fix";
+        fix.textContent = "Исправить";
+        fix.onclick = () => { fioInput.value = r.suggestion; hideFioMsg(); updatePreview(); };
+        fioMsg.appendChild(t);
+        fioMsg.appendChild(fix);
+      } else {
+        fioMsg.className = "fio-msg show err";
+        fioMsg.textContent = r.error;
+      }
+      fioInput.focus();
+      return null;
+    }
+    const selected = posSelect.value;
+    if (!selected) {
+      posMsg.className = "fio-msg show err";
+      posMsg.textContent = "Выберите должность из списка.";
+      if (posMsg.scrollIntoView) posMsg.scrollIntoView({ behavior:"smooth", block:"center" });
+      return null;
+    }
+    return { fio: r.value, position: selected };
+  }
+
+  return { validate, focus: () => fioInput.focus() };
+}
+
+/* ---- Регистрация (один раз) ---- */
+function renderRegister(wrap){
+  setNav("");
+  brandRow(wrap);
+  const isUpdate = !!profile;   // профиль из прошлой версии приложения
+  largeTitle(wrap, isUpdate ? "Обновите профиль" : "Регистрация",
+    isUpdate
+      ? "Приложение обновилось: проверьте запись ФИО и выберите должность из списка."
+      : "Укажите ФИО и должность один раз — дальше они подставляются автоматически.");
+  const form = renderPersonForm(wrap, profile || {});
+  primaryBtn("Продолжить", () => {
+    const v = form.validate();
+    if (!v) return;
+    profile = v;
+    saveProfile(profile);
+    goTo("date");
+  });
+  if (!isUpdate) setTimeout(form.focus, 250);
+}
+
+/* ---- Профиль (просмотр/редактирование) ---- */
+function renderProfile(wrap){
+  setNav("Профиль");
+  largeTitle(wrap, "Профиль");
+  const form = renderPersonForm(wrap, profile);
+  primaryBtn("Сохранить", () => {
+    const v = form.validate();
+    if (!v) return;
+    profile = v;
+    saveProfile(profile);
+    goTo(previousStep || "done");
+  });
+}
+
+/* ---- Дата ---- */
+function renderDate(wrap){
+  setNav("Дата");
+  brandRow(wrap);
+  largeTitle(wrap, "Дата");
+  const input = document.createElement("input");
+  input.type = "text"; input.placeholder = "19.11.2025"; input.value = data.date;
+  fieldCard(wrap, "Дата (ДД.ММ.ГГГГ)", input);
+  primaryBtn("Далее", () => {
+    data.date = input.value.trim();
+    if (!data.date) { input.focus(); return; }
+    goTo("order");
+  });
+}
+
+/* ---- Номер заказа (из листа «Перечень заказов») ---- */
+function renderOrder(wrap){
+  setNav("Заказ");
+  brandRow(wrap);
+  largeTitle(wrap, opsCount === 0 ? "Номер заказа" : `Операция №${opsCount+1}`, opsCount===0?null:"Номер заказа");
+
+  if (!ordersState.list) {
+    // списка ещё нет совсем (первый запуск или нет связи без сохранённого списка)
+    const box = document.createElement("div");
+    box.className = "center-msg";
+    box.style.padding = "28px 8px";
+    if (ordersState.loading) {
+      box.innerHTML = `<div class="loader"></div><p>Загружаем список заказов…</p>`;
+      wrap.appendChild(box);
+      primaryBtn("Далее", () => {}, true);
+    } else {
+      box.innerHTML = `<h2>Не удалось загрузить заказы</h2>
+        <p>Проверьте интернет и попробуйте снова.</p>`;
+      if (ordersState.error) {
+        const d = document.createElement("p"); d.style.fontSize = "12px";
+        d.textContent = "Причина: " + ordersState.error; box.appendChild(d);
+      }
+      wrap.appendChild(box);
+      primaryBtn("Повторить", () => loadOrders());
+    }
+    return;
+  }
+
+  const list = ordersState.list;
+  // выбранный ранее заказ мог быть удалён из листа — тогда сбрасываем выбор
+  if (data.orderLabel && !data.isIdle && !findOrder(data.orderLabel)) { data.orderLabel = ""; data.equipment = ""; }
+
+  const sel = document.createElement("select");
+  sel.className = "select";
+  const ph = document.createElement("option");
+  ph.value = ""; ph.textContent = list.length ? "Выберите заказ" : "Заказов нет — только простой"; ph.disabled = true;
+  sel.appendChild(ph);
+  list.forEach(o => {
+    const opt = document.createElement("option");
+    opt.value = o.label; opt.textContent = o.label;
+    sel.appendChild(opt);
+  });
+  const idleOpt = document.createElement("option");
+  idleOpt.value = IDLE_LABEL; idleOpt.textContent = IDLE_LABEL;
+  sel.appendChild(idleOpt);
+  sel.value = data.isIdle ? IDLE_LABEL : (data.orderLabel || "");
+  const markEmpty = () => sel.classList[sel.value ? "remove" : "add"]("empty");
+  markEmpty();
+  fieldCard(wrap, "Заказ", sel);
+
+  const hint = document.createElement("div");
+  hint.className = "hint";
+  if (ordersState.loading) hint.textContent = "Обновляем список…";
+  else if (ordersState.fromCache) hint.textContent = "Нет связи с таблицей — показан последний загруженный список.";
+  else hint.textContent = `Заказов в работе: ${list.length}.`;
+  wrap.appendChild(hint);
+
+  const refresh = document.createElement("button");
+  refresh.className = "btn btn-plain";
+  refresh.textContent = "Обновить список заказов";
+  refresh.onclick = () => loadOrders();
+  wrap.appendChild(refresh);
+
+  const next = primaryBtn("Далее", () => {
+    const v = sel.value;
+    if (!v) return;
+    if (v === IDLE_LABEL) {
+      data.isIdle = true; data.orderLabel = IDLE_LABEL; data.order = IDLE_LABEL;
+      data.equipment = ""; data.operation = "";
+      goTo("time");
+    } else {
+      if (data.orderLabel !== v) data.equipment = "";   // сменили заказ — оборудование выбираем заново
+      data.isIdle = false; data.orderLabel = v; data.order = orderValueFromLabel(v);
+      goTo("equipment");
+    }
+  }, !sel.value);
+  sel.addEventListener("change", () => { markEmpty(); next.disabled = !sel.value; });
+}
+
+/* ---- Оборудование выбранного заказа ---- */
+function renderEquipment(wrap){
+  setNav("Оборудование");
+  brandRow(wrap);
+  const order = findOrder(data.orderLabel);
+  largeTitle(wrap, "Оборудование", data.orderLabel);
+  if (!order) {
+    // заказ пропал из списка (например, удалён после обновления) — возвращаем к выбору
+    const p = document.createElement("div"); p.className = "hint";
+    p.textContent = "Этот заказ больше не найден в перечне. Выберите заказ заново.";
+    wrap.appendChild(p);
+    primaryBtn("К выбору заказа", () => goTo("order"));
+    return;
+  }
+  const card = document.createElement("div"); card.className = "card";
+  order.equipment.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "row tappable" + (data.equipment === item ? " selected" : "");
+    row.innerHTML = `<span class="row-label">${escapeHtml(item)}</span><span class="row-check">${checkSvg()}</span>`;
+    row.onclick = () => { data.equipment = item; goTo("equipment"); };
+    card.appendChild(row);
+  });
+  wrap.appendChild(card);
+  primaryBtn("Далее", () => { if (data.equipment) goTo("operation"); }, !data.equipment);
+}
+
+/* ---- Операция ---- */
+function renderOperation(wrap){
+  setNav("Операция");
+  brandRow(wrap);
+  largeTitle(wrap, "Операция");
+  const input = document.createElement("textarea");
+  input.placeholder = "Электромонтаж БКТП"; input.value = data.operation;
+  fieldCard(wrap, "Описание операции", input);
+  primaryBtn("Далее", () => {
+    data.operation = input.value.trim();
+    if (!data.operation) { input.focus(); return; }
+    goTo("time");
+  });
+  setTimeout(()=>input.focus(), 250);
+}
+
+/* ---- Время ---- */
+function renderTime(wrap){
+  setNav("Время");
+  brandRow(wrap);
+  largeTitle(wrap, data.isIdle ? "Время простоя" : "Время выполнения");
+  const input = document.createElement("input");
+  input.type = "text"; input.placeholder = "2,5 часа"; input.value = data.time;
+  fieldCard(wrap, data.isIdle ? "Продолжительность простоя" : "Время на весь объём операции", input);
+  const hint = document.createElement("div"); hint.className = "hint";
+  hint.textContent = data.isIdle
+    ? "Укажите, сколько времени длился производственный простой."
+    : "Указывайте время на общее количество операций, а не на одну единицу.";
+  wrap.appendChild(hint);
+  primaryBtn("Далее", () => {
+    data.time = input.value.trim();
+    if (!data.time) { input.focus(); return; }
+    goTo("confirm");
+  });
+  setTimeout(()=>input.focus(), 250);
+}
+
+/* ---- Подтверждение ---- */
+function renderConfirm(wrap){
+  setNav("Проверка");
+  brandRow(wrap);
+  largeTitle(wrap, "Проверьте данные", "Перед отправкой в таблицу");
+  const card = document.createElement("div"); card.className = "card";
+  const rows = [["Исполнитель", abbreviateFio(profile.fio)],["Дата", data.date],["Заказ", data.order]];
+  if (!data.isIdle) rows.push(["Оборудование", data.equipment],["Операция", data.operation]);
+  rows.push([data.isIdle ? "Время простоя" : "Время", data.time]);
+  rows.forEach(([k,v]) => {
+    const row = document.createElement("div"); row.className = "row review-row";
+    row.innerHTML = `<span class="k">${k}</span><span class="v">${escapeHtml(v)}</span>`;
+    card.appendChild(row);
+  });
+  wrap.appendChild(card);
+
+  const errorBanner = document.createElement("div");
+  errorBanner.className = "error-banner"; errorBanner.id = "errorBanner";
+  errorBanner.textContent = "Не удалось сохранить после нескольких попыток. Похоже, проблема не в связи — проверьте, что таблица открыта, и попробуйте ещё раз.";
+  wrap.appendChild(errorBanner);
+
+  const btn = primaryBtn("Подтвердить", () => submitRow(btn));
+}
+
+async function attemptSend(payload, timeoutMs){
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs || 8000);
+  try {
+    const res = await fetch(CONFIG.API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error("bad status " + res.status);
+    return true;
+  } catch (e) {
+    clearTimeout(timer);
+    throw e;
+  }
+}
+
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+/* ---------- Офлайн-очередь (на случай, если связи нет совсем) ---------- */
+const QUEUE_KEY = "eo_pending_queue_v1";
+function loadQueue(){
+  try {
+    const parsed = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
+    // гарантируем массив: иначе .length / for..of ниже упадут и уронят рендер
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(it => it && typeof it === "object" && it.payload);
+  } catch(e){
+    try { localStorage.removeItem(QUEUE_KEY); } catch(_){}
+    return [];
+  }
+}
+function saveQueue(arr){ try { localStorage.setItem(QUEUE_KEY, JSON.stringify(arr)); } catch(e){} }
+function enqueuePending(payload){
+  const q = loadQueue();
+  q.push({ payload, addedAt: Date.now() });
+  saveQueue(q);
+  updatePendingBadge();
+}
+async function flushQueue(){
+  let q = loadQueue();
+  if (!q.length) { updatePendingBadge(); return; }
+  const remaining = [];
+  for (const item of q){
+    try { await attemptSend(item.payload, 8000); }
+    catch(e){ remaining.push(item); }
+  }
+  saveQueue(remaining);
+  updatePendingBadge();
+}
+function updatePendingBadge(){
+  const badge = document.getElementById("pendingBadge");
+  if (!badge) return;
+  const n = loadQueue().length;
+  if (n > 0){ badge.style.display = "flex"; badge.textContent = n > 9 ? "9+" : String(n); }
+  else { badge.style.display = "none"; }
+}
+window.addEventListener("online", flushQueue);
+window.addEventListener("load", flushQueue);
+setInterval(() => { if (navigator.onLine) flushQueue(); }, 25000);
+
+function escapeHtml(str){ const d=document.createElement("div"); d.textContent=str; return d.innerHTML; }
+
+async function submitRow(btn){
+  const errorBanner = document.getElementById("errorBanner");
+  errorBanner.classList.remove("show");
+  const originalLabel = btn.textContent;
+  btn.disabled = true;
+
+  if (!data.requestId) data.requestId = makeRequestId();
+  // При простое в столбцы «Оборудование» и «Операция» пишется «-»
+  const payload = {
+    requestId: data.requestId,
+    fio:profile.fio, surname:abbreviateFio(profile.fio), date:data.date, order:data.order,
+    equipment: data.isIdle ? "-" : data.equipment,
+    operation: data.isIdle ? "-" : data.operation,
+    time:data.time,
+  };
+
+  // Несколько незаметных попыток с нарастающей паузой — типично гасит "моргание" сети.
+  const DELAYS = [0, 1200, 2500, 4500];
+  for (let i = 0; i < DELAYS.length; i++){
+    if (DELAYS[i] > 0){ await sleep(DELAYS[i]); }
+    btn.innerHTML = '<span class="spinner"></span>Сохраняем…';
+    try {
+      await attemptSend(payload, 8000);
+      data.requestId = null;
+      opsCount++;
+      goTo("done");
+      return;
+    } catch (e) { /* пробуем ещё раз */ }
+  }
+
+  // Все попытки не удались.
+  if (!navigator.onLine) {
+    // Связи нет совсем — не блокируем сотрудника, данные подождут на телефоне.
+    enqueuePending(payload);
+    data.requestId = null;
+    opsCount++;
+    lastWasQueued = true;
+    goTo("done");
+  } else {
+    errorBanner.classList.add("show");
+    btn.disabled = false; btn.textContent = originalLabel;
+  }
+}
+
+/* ---- Готово ---- */
+function renderDone(wrap){
+  setNav("");
+  brandRow(wrap);
+  const msg = document.createElement("div"); msg.className = "center-msg";
+  const queued = lastWasQueued; lastWasQueued = false;
+  msg.innerHTML = queued ? `
+    <div class="check-badge" style="background:#8E8E93;"><svg viewBox="0 0 24 24" fill="none"><path d="M12 7v5l3.2 3.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="8.4" stroke="#fff" stroke-width="2"/></svg></div>
+    <h2>Сохранено на телефоне</h2>
+    <p>Связи сейчас нет — ${data.isIdle ? "запись о простое" : "заказ " + escapeHtml(data.order)} отправится в таблицу автоматически, как только интернет появится. Можно продолжать работу.</p>
+  ` : `
+    <div class="check-badge"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5L10 17.5L19 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h2>Операция добавлена</h2>
+    <p>${data.isIdle ? "Простой сохранён в таблице." : "Заказ " + escapeHtml(data.order) + " сохранён в таблице."} Есть ещё операции?</p>
+  `;
+  wrap.appendChild(msg);
+
+  const profileLink = document.createElement("button");
+  profileLink.className = "btn btn-plain";
+  profileLink.textContent = `Профиль: ${abbreviateFio(profile.fio)} · изменить`;
+  profileLink.onclick = () => { previousStep = "done"; goTo("profile"); };
+  wrap.appendChild(profileLink);
+
+  secondaryBtn("Ещё операция", () => {
+    // дата и выбранный заказ остаются подставленными — их можно сменить на шаге «Заказ»
+    data.equipment=""; data.operation=""; data.time=""; data.requestId=null;
+    goTo("order");
+  });
+  primaryBtn("Завершить", () => {
+    data = emptyData();
+    opsCount = 0;
+    goTo("date");
+  });
+}
+
+/* ===================== АВАРИЙНЫЙ ЭКРАН ===================== */
+function showCrash(err){
+  try {
+    const details = (err && (err.stack || err.message)) ? String(err.stack || err.message) : String(err);
+    mainArea.innerHTML = "";
+    footerArea.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "crash";
+    box.innerHTML = `
+      <h2>Приложение не смогло запуститься</h2>
+      <p>Скорее всего, сохранённые на телефоне данные повреждены или загрузилась устаревшая версия. Нажмите кнопку ниже — это очистит локальные данные и перезагрузит приложение.</p>
+      <pre></pre>
+    `;
+    box.querySelector("pre").textContent = details;
+    mainArea.appendChild(box);
+
+    const reset = document.createElement("button");
+    reset.className = "btn btn-primary";
+    reset.textContent = "Сбросить данные и перезагрузить";
+    reset.onclick = hardReset;
+    footerArea.appendChild(reset);
+
+    const reloadOnly = document.createElement("button");
+    reloadOnly.className = "btn btn-secondary";
+    reloadOnly.textContent = "Просто перезагрузить";
+    reloadOnly.onclick = () => location.reload();
+    footerArea.appendChild(reloadOnly);
+  } catch(_) {
+    // самый последний рубеж — если даже аварийный экран не построился
+    document.body.innerHTML =
+      '<div style="padding:24px;font:15px -apple-system,sans-serif">Ошибка запуска приложения. ' +
+      'Очистите данные сайта в настройках браузера и откройте страницу заново.</div>';
+  }
+}
+
+async function hardReset(){
+  // 1) локальные данные (профиль и очередь отправки)
+  try { localStorage.removeItem(PROFILE_KEY); } catch(_){}
+  try { localStorage.removeItem(QUEUE_KEY); } catch(_){}
+  // 2) снимаем service worker и чистим его кэш — частая причина "старой" версии
+  try {
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+    if (window.caches) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  } catch(_){}
+  // 3) перезагрузка мимо кэша
+  location.replace(location.pathname + "?reset=" + Date.now());
+}
+
+// Перехватываем всё, что упало вне нашего try/catch (в т.ч. в обработчиках кнопок)
+window.addEventListener("error", (e) => { showCrash(e.error || e.message); });
+window.addEventListener("unhandledrejection", (e) => { showCrash(e.reason); });
+
+/* ===================== СТАРТ ===================== */
+try {
+  // сразу показываем сохранённый список (работает и без связи), свежий подгружаем в фоне
+  const cachedOrders = readOrdersCache();
+  if (cachedOrders) { ordersState.list = cleanOrders(cachedOrders); ordersState.fromCache = true; }
+  render();
+  loadOrders();
+} catch (err) {
+  showCrash(err);
+}
+
+/* ===================== SERVICE WORKER ===================== */
+// scope задаём относительно текущей папки — на GitHub Pages приложение лежит
+// в подпапке /app_zakaz_naryad/, и регистрация от корня домена там запрещена.
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("./sw.js", { scope: "./" })
+    .then(reg => { if (reg && reg.update) reg.update(); })
+    .catch(() => { /* без SW приложение работает как обычная страница */ });
+}
+</script>
+</body>
+</html>
